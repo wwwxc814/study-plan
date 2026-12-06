@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI 学习规划</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <h1 id="page-title">今日</h1>
+      <button id="btn-settings" class="icon-btn" aria-label="设置">⚙️</button>
+    </header>
+
+    <main class="app-main">
+      <!-- 今日 -->
+      <section id="view-today" class="view active">
+        <button id="btn-ai-schedule" class="btn-ai">🤖 AI 排程</button>
+        <button id="btn-ai-adjust" class="btn-ai-secondary">🔧 AI 调整（根据昨天）</button>
+        <div id="today-summary" class="today-summary"></div>
+        <div id="today-timeline" class="timeline"></div>
+        <div class="card daily-state">
+          <h3>今日学习状态</h3>
+          <div id="daily-ratio" class="daily-ratio">今日完成率：0%</div>
+          <label class="field">
+            <span>状态备注（可选，供 AI 调整参考）</span>
+            <textarea id="daily-note" rows="2" placeholder="如：今天状态不错，数学有点难"></textarea>
+          </label>
+          <button id="btn-save-state" class="btn-secondary">保存状态</button>
+        </div>
+      </section>
+
+      <!-- 周视图 -->
+      <section id="view-week" class="view">
+        <div class="week-toolbar">
+          <button id="btn-week-prev" class="nav-btn">‹</button>
+          <div id="week-label" class="week-label">本周</div>
+          <button id="btn-week-next" class="nav-btn">›</button>
+        </div>
+        <button id="btn-edit-schedule" class="btn-secondary">＋ 编辑课表</button>
+        <div class="week-scroll">
+          <div id="week-grid" class="week-grid"></div>
+        </div>
+      </section>
+
+      <!-- 课表编辑器 -->
+      <section id="view-classes" class="view">
+        <button id="btn-back-week" class="back-btn">← 返回周视图</button>
+
+        <div class="seg" id="sched-tabs">
+          <button type="button" class="seg-btn active" data-schedtab="classes">每周课表</button>
+          <button type="button" class="seg-btn" data-schedtab="events">临时安排</button>
+        </div>
+
+        <div id="sched-classes">
+          <form id="class-form" class="card form">
+            <h2>添加课程</h2>
+            <label class="field">
+              <span>星期几</span>
+              <select id="class-day">
+                <option value="1">周一</option>
+                <option value="2">周二</option>
+                <option value="3">周三</option>
+                <option value="4">周四</option>
+                <option value="5">周五</option>
+                <option value="6">周六</option>
+                <option value="7">周日</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>开始时间</span>
+              <input id="class-start" type="time" />
+            </label>
+            <label class="field">
+              <span>结束时间</span>
+              <input id="class-end" type="time" />
+            </label>
+            <label class="field">
+              <span>课程名称</span>
+              <input id="class-name" type="text" placeholder="如：高等数学" />
+            </label>
+            <label class="field">
+              <span>上课地点（可选）</span>
+              <input id="class-location" type="text" placeholder="如：教学楼 A101" />
+            </label>
+            <button type="submit" class="btn-primary">添加课程</button>
+          </form>
+          <div id="class-list" class="class-list"></div>
+        </div>
+
+        <div id="sched-events" hidden>
+          <form id="event-form" class="card form">
+            <h2>添加临时安排</h2>
+            <label class="field">
+              <span>日期</span>
+              <input id="event-date" type="date" />
+            </label>
+            <label class="field">
+              <span>开始时间</span>
+              <input id="event-start" type="time" />
+            </label>
+            <label class="field">
+              <span>结束时间</span>
+              <input id="event-end" type="time" />
+            </label>
+            <label class="field">
+              <span>安排名称</span>
+              <input id="event-name" type="text" placeholder="如：部门开会" />
+            </label>
+            <label class="field">
+              <span>地点（可选）</span>
+              <input id="event-location" type="text" placeholder="如：会议室 B" />
+            </label>
+            <button type="submit" class="btn-primary">添加安排</button>
+          </form>
+          <div id="event-list" class="class-list"></div>
+        </div>
+      </section>
+
+      <!-- 目标 -->
+      <section id="view-goals" class="view">
+        <button id="btn-new-goal" class="btn-secondary">＋ 新建目标</button>
+        <form id="goal-form" class="card form" hidden>
+          <h2 id="goal-form-title">新建目标</h2>
+          <label class="field">
+            <span>科目</span>
+            <input id="goal-subject" type="text" placeholder="如：数学" />
+          </label>
+          <div class="field">
+            <span>类型</span>
+            <div class="seg">
+              <button type="button" class="seg-btn active" data-type="duration">按时长</button>
+              <button type="button" class="seg-btn" data-type="count">按数量</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>总量</span>
+            <input id="goal-total" type="number" min="0" step="0.5" placeholder="如：8" />
+          </label>
+          <label class="field">
+            <span>单位</span>
+            <input id="goal-unit" type="text" value="小时" placeholder="如：套 / 道" />
+          </label>
+          <div class="field">
+            <span>时间段</span>
+            <div class="two-col">
+              <input id="goal-start" type="date" />
+              <input id="goal-end" type="date" />
+            </div>
+          </div>
+          <div class="quick-row">
+            <button type="button" class="quick-btn" id="goal-week">本周</button>
+            <button type="button" class="quick-btn" id="goal-month">本月</button>
+          </div>
+          <button type="submit" class="btn-primary">保存</button>
+          <button type="button" id="btn-cancel-goal" class="btn-secondary" hidden>取消</button>
+        </form>
+        <div id="goal-list" class="goal-list"></div>
+      </section>
+
+      <!-- 待办 -->
+      <section id="view-todos" class="view">
+        <form id="todo-form" class="card form">
+          <h2>添加待办</h2>
+          <label class="field">
+            <span>待办内容</span>
+            <input id="todo-title" type="text" placeholder="如：背 50 个单词" />
+          </label>
+          <label class="field">
+            <span>科目（可选）</span>
+            <input id="todo-subject" type="text" placeholder="如：英语" />
+          </label>
+          <label class="field">
+            <span>截止日期（可选）</span>
+            <input id="todo-due" type="date" />
+          </label>
+          <label class="field">
+            <span>预计用时·分钟（可选）</span>
+            <input id="todo-est" type="number" min="0" step="5" placeholder="如：30" />
+          </label>
+          <button type="submit" id="todo-submit-btn" class="btn-primary">添加待办</button>
+        </form>
+        <div id="todo-list" class="todo-list"></div>
+      </section>
+
+      <!-- 总结 -->
+      <section id="view-summary" class="view">
+        <div class="seg">
+          <button type="button" class="seg-btn active" data-period="day">日</button>
+          <button type="button" class="seg-btn" data-period="week">周</button>
+          <button type="button" class="seg-btn" data-period="month">月</button>
+        </div>
+        <div class="week-toolbar">
+          <button id="btn-summary-prev" class="nav-btn">‹</button>
+          <div id="summary-label" class="week-label">今日</div>
+          <button id="btn-summary-next" class="nav-btn">›</button>
+        </div>
+        <button id="btn-gen-summary" class="btn-ai">🤖 生成总结</button>
+        <div id="summary-stats" class="summary-stats"></div>
+        <div id="summary-text" class="card summary-text"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section id="view-settings" class="view">
+        <form id="settings-form" class="card form">
+          <h2>设置</h2>
+          <label class="field">
+            <span>DeepSeek API Key</span>
+            <input id="set-apiKey" type="password" placeholder="sk-..." autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>每日可学习开始时间</span>
+            <input id="set-dayStart" type="time" />
+          </label>
+          <label class="field">
+            <span>每日可学习结束时间</span>
+            <input id="set-dayEnd" type="time" />
+          </label>
+          <label class="field">
+            <span>单块学习时长（分钟）</span>
+            <input id="set-blockMinutes" type="number" min="10" max="180" step="5" />
+          </label>
+          <button type="submit" class="btn-primary">保存</button>
+          <p id="settings-saved" class="saved-tip"></p>
+        </form>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="today"><span class="nav-icon">📅</span><span>今日</span></button>
+      <button class="nav-item" data-view="week"><span class="nav-icon">🗓️</span><span>周视图</span></button>
+      <button class="nav-item" data-view="goals"><span class="nav-icon">🎯</span><span>目标</span></button>
+      <button class="nav-item" data-view="todos"><span class="nav-icon">✅</span><span>待办</span></button>
+      <button class="nav-item" data-view="summary"><span class="nav-icon">📊</span><span>总结</span></button>
+    </nav>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="schedule.js"></script>
+  <script src="ai.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
