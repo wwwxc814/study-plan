@@ -789,3 +789,7 @@ textarea:focus-visible {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* —— 数据备份 —— */
+.backup-card { margin-top: 16px; }
+.backup-hint { font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+

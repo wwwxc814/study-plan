@@ -182,6 +182,94 @@ settingsForm.addEventListener('submit', (e) => {
   renderWeek();
 });
 
+// —— 数据备份 / 导入 ——
+const BACKUP_APP = 'study-plan';
+const BACKUP_ARRAY_KEYS = ['classSchedule', 'events', 'goals', 'todos', 'tasks', 'plan', 'checkins', 'achievements'];
+
+function buildBackup() {
+  const data = {
+    app: BACKUP_APP,
+    schemaVersion: 3,
+    exportedAt: new Date().toISOString(),
+  };
+  for (const key of BACKUP_ARRAY_KEYS) data[key] = Data.get(key);
+  data.settings = Object.assign({}, Data.getSettings());
+  delete data.settings.apiKey;
+  return data;
+}
+
+function applyBackup(data) {
+  if (!data || data.app !== BACKUP_APP) return false;
+  for (const key of BACKUP_ARRAY_KEYS) {
+    if (data[key] !== undefined && !Array.isArray(data[key])) return false;
+  }
+
+  const current = Data.getSettings();
+  const importedSettings = Object.assign({}, current, data.settings || {});
+  importedSettings.apiKey = current.apiKey || ''; // 备份不含 Key，保留本机 Key
+  Data.set('settings', importedSettings);
+
+  for (const key of BACKUP_ARRAY_KEYS) {
+    Data.set(key, Array.isArray(data[key]) ? data[key] : []);
+  }
+  localStorage.setItem('schemaVersion', '3');
+  localStorage.removeItem('summaries');
+  localStorage.removeItem('dailyState');
+  return true;
+}
+
+function showBackupTip(text) {
+  const el = document.getElementById('backup-tip');
+  if (!el) return;
+  el.textContent = text;
+  setTimeout(() => { el.textContent = ''; }, 3500);
+}
+
+function exportBackup() {
+  const data = buildBackup();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'study-plan-backup-' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showBackupTip('已导出（不含 API Key）');
+}
+
+async function importBackup(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || data.app !== BACKUP_APP) {
+      alert('这不是本应用导出的备份文件');
+      return;
+    }
+    if (!confirm('导入会覆盖当前浏览器里的所有学习数据，继续？')) return;
+    if (!applyBackup(data)) {
+      alert('备份文件格式不正确');
+      return;
+    }
+    showBackupTip('导入成功，正在刷新…');
+    setTimeout(() => location.reload(), 500);
+  } catch (e) {
+    console.error(e);
+    alert('备份文件无法读取，请确认是本应用导出的 JSON 文件');
+  }
+}
+
+document.getElementById('btn-export').addEventListener('click', exportBackup);
+document.getElementById('btn-import').addEventListener('click', () => {
+  document.getElementById('import-file').click();
+});
+document.getElementById('import-file').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) await importBackup(file);
+  e.target.value = '';
+});
+
 // —— 周视图 ——
 function weekLabel() {
   const dates = getWeekDates(weekMonday);
@@ -1012,7 +1100,7 @@ function openTaskForm(parentType, parentId, taskId) {
       '<div class="sheet-head"><div class="sheet-title">' + (task ? '编辑任务' : '新建任务') + '</div><button type="button" class="sheet-close" data-action="close">×</button></div>' +
       '<div class="sheet-sub">' + escapeHtml(parentLabel) + '</div>' +
       '<label class="field"><span>任务内容</span><input id="task-title-input" type="text" value="' + escapeHtml(task ? task.title : '') + '" placeholder="如：第 3 章极限 · 做 10 道题" /></label>' +
-      '<label class="field"><span>预计分钟</span><input id="task-minutes-input" type="number" min="5" max="600" step="5" value="' + est + '" /></label>' +
+      '<label class="field"><span>预计分钟</span><input id="task-minutes-input" type="number" min="5" max="600" step="1" value="' + est + '" /></label>' +
       '<button type="submit" class="btn-primary">保存</button>' +
     '</form>',
     { type: 'task-form', parentType, parentId, taskId: task ? task.id : null }
@@ -1213,7 +1301,7 @@ function renderSplitPreview(aiTasks) {
   aiTasks.forEach((t, i) => {
     html += '<div class="preview-row">' +
       '<input class="preview-title" type="text" value="' + escapeHtml(t.title) + '" />' +
-      '<input class="preview-min" type="number" min="5" max="600" step="5" value="' + t.minutes + '" />' +
+      '<input class="preview-min" type="number" min="5" max="600" step="1" value="' + t.minutes + '" />' +
       '<button type="button" class="btn-del" data-action="split-remove">删</button>' +
       '</div>';
   });
@@ -1330,7 +1418,7 @@ function renderPickerConfig(item) {
 
   let html = '<div class="sheet-head"><div class="sheet-title">安排「' + escapeHtml(item.title) + '」</div><button type="button" class="sheet-close" data-action="close">×</button></div>';
   html += '<div class="sheet-sub">任务剩余 ' + fmtMin(item.remaining) + ' · 空档 ' + fmtMin(s.endMin - s.startMin) + '</div>';
-  html += '<label class="field"><span>本次时长（分钟）</span><input id="pick-minutes" type="number" min="1" max="' + maxDur + '" step="5" value="' + defDur + '" /></label>';
+  html += '<label class="field"><span>本次时长（分钟）</span><input id="pick-minutes" type="number" min="1" max="' + maxDur + '" step="1" value="' + defDur + '" /></label>';
   html += '<div class="quick-row">';
   html += '<button type="button" class="quick-btn" data-action="pick-quick" data-min="25">25</button>';
   html += '<button type="button" class="quick-btn" data-action="pick-quick" data-min="50">50</button>';
@@ -1589,7 +1677,7 @@ function openCheckinSheet(blockId, editing) {
     '<form id="checkin-form" class="form sheet-form">' +
       '<div class="sheet-head"><div class="sheet-title">' + (editing ? '编辑打卡' : '打卡') + '</div><button type="button" class="sheet-close" data-action="close">×</button></div>' +
       '<div class="sheet-sub">' + escapeHtml(title) + '<br>' + block.date + ' · ' + block.start + '–' + block.end + (block.subject ? ' · ' + escapeHtml(block.subject) : '') + '</div>' +
-      '<label class="field"><span>实际学习分钟</span><input id="checkin-minutes" type="number" min="1" max="1440" step="5" value="' + minutes + '" /></label>' +
+      '<label class="field"><span>实际学习分钟</span><input id="checkin-minutes" type="number" min="1" max="1440" step="1" value="' + minutes + '" /></label>' +
       '<div class="quick-row">' + quick + '</div>' +
       '<label class="field"><span>备注（可选）</span><textarea id="checkin-note" rows="2" placeholder="今天状态怎么样？有什么想记的？">' + escapeHtml(note) + '</textarea></label>' +
       '<button type="submit" class="btn-primary">' + (editing ? '保存修改' : '完成打卡') + '</button>' +
